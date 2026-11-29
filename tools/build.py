@@ -68,7 +68,7 @@ def offline_patch(html, app):
     html = voice_patch(html, app)
     # 3) 画面上部には「オフライン版」を出さない（設定の「記録の管理」に説明を置く）
     html = must_sub(r'<span class="sync" id="sync"></span>', '<span class="sync" id="sync"></span>', html, what="sync 表示")
-    html = must_sub(r'const secC=sec\("記録の管理",\n', 'const secC=sec("記録の管理",\n    row("オフライン版","通信がなくても使えるよう、この端末に保存しているアプリです。記録はこの端末だけに保存されます。claude.ai版と記録を移すときは、下の「記録の書き出し」と「記録の読み込み」を使います。","")+\n', html, what="記録の管理")
+    html = must_sub(r'const secC=sec\("記録の管理",\n', 'const secC=sec("記録の管理",\n    row("オフライン版","通信がなくても使えるよう、この端末に保存しているアプリです。記録はこの端末に保存されます。上の「自動同期」を使うと、iPhone・iPad などほかの端末の記録と自動で合わせられます。claude.ai版と記録を移すときは、下の「記録の書き出し」と「記録の読み込み」を使います。","")+\n', html, what="記録の管理")
     # 4) ホーム画面に追加したときの名前・アイコン
     head = (
         '<link rel="manifest" href="manifest.webmanifest">'
