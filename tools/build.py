@@ -83,7 +83,9 @@ def offline_patch(html, app):
     html = voice_patch(html, app)
     # 3) 画面上部には「オフライン版」を出さない（設定の「記録の管理」に説明を置く）
     html = must_sub(r'<span class="sync" id="sync"></span>', '<span class="sync" id="sync"></span>', html, what="sync 表示")
-    html = must_sub(r'const secC=sec\("記録の管理",\n', 'const secC=sec("記録の管理",\n    row("オフライン版","通信がなくても使えるよう、この端末に保存しているアプリです。記録はこの端末に保存されます。上の「自動同期」を使うと、iPhone・iPad などほかの端末の記録と自動で合わせられます。claude.ai版と記録を移すときは、下の「記録の書き出し」と「記録の読み込み」を使います。","")+\n', html, what="記録の管理")
+    html = must_sub(r'const secC=sec\("記録の管理",\n', 'const secC=sec("記録の管理",\n    row("オフライン版","通信がなくても使えるよう、この端末に保存しているアプリです。勉強にインターネットは要りません。記録はこの端末に保存されます。上の「同期」を使うと、iPhone・iPad などほかの端末の記録と合わせられます。claude.ai版と記録を移すときは、下の「記録の書き出し」と「記録の読み込み」を使います。","")+\n    row("新しい版",\'<span id="upd-st" role="status">\'+updText()+\'</span>\',\'<div class="seg"><button class="btn primary" id="upd-go">\'+updBtn()+\'</button></div>\')+\n', html, what="記録の管理")
+    # 3b) 新しい版は、ボタンを押したときだけ受け取る（UPD_JS。sw.js の install と組で動く）
+    html = must_sub(r"/\*GHS1\*/", lambda m: UPD_JS.replace("__APP__", app) + "\n/*GHS1*/", html, what="GHS1 の前（新しい版のボタン）")
     # 4) ホーム画面に追加したときの名前・アイコン
     head = (
         '<link rel="manifest" href="manifest.webmanifest">'
@@ -102,6 +104,40 @@ def offline_patch(html, app):
     html = must_sub(r'<meta name=viewport content="[^"]*">', lambda m_: VIEWPORT_META + head, html, what="viewport")
     html = html.replace("<html><head>", '<html lang="ja" class="vpwait"><head><style>html.vpwait{visibility:hidden;animation:vpshow 0s 1.2s forwards}@keyframes vpshow{to{visibility:visible}}</style>', 1)
     return html
+
+
+UPD_JS = r"""/*UPD1*/
+// オフライン版：新しい版は「確認する」を押したときだけ受け取る（2026-12-01 ユーザー「同期や新しい版は Wi-Fi のときだけ」）
+const UPD={st:"",msg:"",CTL:"riron-__APP__-ctl"};
+function updText(){ return UPD.msg||"通信を使うのは、このボタンを押したときだけです。Wi-Fi のときに押してください（新しい版があれば約10MB）。"; }
+function updBtn(){ return UPD.st==="ready"?"読み込み直す":UPD.st==="run"?"確認中":"確認する"; }
+function updPaint(){ const el=document.getElementById("upd-st"), b=document.getElementById("upd-go"); if(el) el.textContent=updText(); if(b){ b.textContent=updBtn(); b.disabled=UPD.st==="run"; } }
+async function updRun(){
+  if(UPD.st==="run") return;
+  if(UPD.st==="ready"){ location.reload(); return; }
+  const set=(st,msg)=>{ UPD.st=st; UPD.msg=msg; updPaint(); };
+  if(!("serviceWorker" in navigator)||!window.caches) return set("err","この端末では使えません。");
+  if(navigator.onLine===false) return set("err","インターネットにつながっていません。Wi-Fi につないでから押してください。");
+  set("run","新しい版があるか確認しています…");
+  let ctl=null;
+  try{
+    const reg=await navigator.serviceWorker.getRegistration(); if(!reg) throw new Error("reg");
+    ctl=await caches.open(UPD.CTL); await ctl.put("go",new Response(String(Date.now())));
+    let nw=null; const onf=()=>{ nw=reg.installing; };   // すぐ失敗した版も見のがさないよう、見つかったときに覚えておく
+    reg.addEventListener("updatefound",onf);
+    try{ await reg.update(); await new Promise(r=>setTimeout(r,50)); }finally{ reg.removeEventListener("updatefound",onf); }
+    nw=nw||reg.installing||reg.waiting;
+    if(!nw){ await ctl.delete("go"); const t=new Date(); return set("","今の版が最新です（"+t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")+" に確認）。"); }
+    set("run","新しい版を受け取っています…（約10MB）");
+    await new Promise((ok,ng)=>{ const f=()=>{ if(nw.state==="activating"||nw.state==="activated") ok(); else if(nw.state==="redundant") ng(new Error("fail")); }; nw.addEventListener("statechange",f); f(); });
+    set("ready","新しい版を受け取りました。「読み込み直す」を押すと切りかわります。");
+  }catch(e){
+    try{ if(ctl) await ctl.delete("go"); }catch(_){}
+    set("err","受け取れませんでした。Wi-Fi につながっているか確かめて、もう一度押してください（今の版はそのまま使えます）。");
+  }
+}
+document.addEventListener("click",e=>{ const b=e.target&&e.target.closest&&e.target.closest("#upd-go"); if(b) updRun(); });
+/*UPD1-END*/"""
 
 
 VIEWPORT_META = '<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">'
@@ -410,12 +446,28 @@ const VERSION="__VERSION__";
 const PREFIX="riron-__APP__-";
 const CACHE=PREFIX+VERSION;
 const VCACHE=PREFIX+"voice";  // 録音の声（版が変わっても残す。古いファイルはアプリの側で消す）
+const CTL=PREFIX+"ctl";      // 「新しい版を受け取る」の合図（go）と、合図を待つ版になった印（gate）
 const FILES=["./","index.html","app.bin","key.json","manifest.webmanifest","icon3-180.png","icon3-192.png","icon3-512.png"];
+// 2026-12-01 ユーザーの要望「新しい版は Wi-Fi のときだけ」：iPhone・iPad では Wi-Fi か携帯回線かを見分けられないので、
+// すでに入っている版があるときは、設定の「新しい版を確認する」を押したとき（15分以内の合図）だけ受け取る。
+// はじめて入れるとき・合図を待たない前の版からの切りかえ（gate の印がない）は、今までどおり受け取る。
 self.addEventListener("install",e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()));
+  e.waitUntil((async()=>{
+    const ks=await caches.keys();
+    const old=ks.some(k=>k.startsWith(PREFIX)&&k!==CACHE&&k!==VCACHE&&k!==CTL);
+    const ctl=await caches.open(CTL);
+    if(old&&await ctl.match("gate")){
+      const m=await ctl.match("go"), t=m?Number(await m.text()):0;
+      if(!(t>0&&Date.now()-t<15*60*1000)) throw new Error("wait");
+    }
+    try{ const c=await caches.open(CACHE); await c.addAll(FILES.map(f=>new Request(f,{cache:"reload"}))); }
+    catch(err){ await caches.delete(CACHE); throw err; }
+    await ctl.delete("go"); await ctl.put("gate",new Response("1"));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate",e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(PREFIX)&&k!==CACHE&&k!==VCACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(PREFIX)&&k!==CACHE&&k!==VCACHE&&k!==CTL).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 self.addEventListener("fetch",e=>{
   const r=e.request;
