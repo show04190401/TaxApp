@@ -52,6 +52,21 @@ def must_sub(pattern, repl, s, count=1, flags=0, what=""):
     return new
 
 
+# 絵（2026-12-01〜）：claude.ai 版は16MBの上限があるため、着せかえ・ミニキャラなどの絵を HTML の外（img/<ハッシュ>.webp）に出している。
+#   オフライン版は今までどおり1つの app.bin にするので、ここで data:image に戻して埋め込む（入力のHTMLと同じ場所の img/ から読む）。
+IMG_MIME = {"webp": "image/webp", "png": "image/png", "jpg": "image/jpeg", "gif": "image/gif"}
+def inline_images(html, base):
+    def rep(m):
+        f = os.path.join(base, m.group(1))
+        if not os.path.exists(f):
+            sys.exit(f"build: 絵のファイルがありません: {f}（入力のHTMLと同じ場所に img/ を置いてください）")
+        return '"data:%s;base64,%s"' % (IMG_MIME[m.group(2)], base64.b64encode(open(f, "rb").read()).decode())
+    html = re.sub(r'"(img/[0-9a-f]{16}\.(webp|png|jpg|gif))"', rep, html)
+    # claude.ai 版でキャラクターごとの絵のまとめ（img/p-….js）を読む <script> の並びは、オフライン版では使わないので外す
+    html = re.sub(r"<!--IMGP-->\n.*?<!--IMGP-END-->\n", "", html, flags=re.S)
+    return html
+
+
 def offline_patch(html, app):
     """claude.ai 版のHTMLを、オフラインで動く形に直す。"""
     a = APPS[app]
@@ -425,6 +440,7 @@ def build(app, src):
     out = os.path.join(ROOT, app)
     os.makedirs(out, exist_ok=True)
     html = open(src, encoding="utf-8").read()
+    html = inline_images(html, os.path.dirname(os.path.abspath(src)))
     if f'app:"{a["id"]}"' not in html:
         sys.exit(f"build: {src} は {a['name']} のアプリではないようです")
     if 'row("オフライン版"' in html:
