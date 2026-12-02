@@ -66,16 +66,43 @@ body.modband-on #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 .modtoday.zero .mt-n{background:var(--line-2,var(--line));color:var(--muted)}
 .modtoday:focus-visible,.mw-r:focus-visible,.mb-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* ── B3：苦手な規定（上位5つ） ── */
-.modweak{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l,16px);padding:12px 14px 4px}
-.modweak h3{margin:0;font-family:var(--f-disp,serif);font-size:16px;font-weight:800}
-.modweak p{margin:2px 0 6px;font-size:12px;color:var(--muted)}
-.mw-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 0;border:0;border-top:1px solid var(--line-2,var(--line));background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
-.mw-p{font-family:var(--f-disp,serif);font-weight:800;font-size:15px;color:var(--accent);font-variant-numeric:tabular-nums;min-width:3.4em}
-.mw-n{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mw-a{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--bad);font-variant-numeric:tabular-nums;min-width:5.6em;justify-content:flex-end}
-.mw-a i{display:block;width:40px;height:5px;border-radius:3px;background:var(--line-2,var(--line));overflow:hidden}
-.mw-a i b{display:block;height:100%;background:var(--bad)}
+/* ── B3：苦手な規定（上位5つ）。ホームを1画面に収めるため、番号と正答率の小さな札を横に並べる ── */
+.modweak{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l,16px);padding:10px 12px 12px}
+.modweak h3{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-family:var(--f-disp,serif);font-size:15px;font-weight:800}
+.modweak h3 small{font-family:var(--f-body,sans-serif);font-size:11.5px;font-weight:400;color:var(--muted)}
+.mw-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mw-c{display:inline-flex;align-items:baseline;gap:6px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2,var(--surface));color:var(--ink);font:inherit;cursor:pointer;touch-action:manipulation}
+.mw-c:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mw-p{font-family:var(--f-disp,serif);font-weight:800;font-size:15px;color:var(--accent);font-variant-numeric:tabular-nums}
+.mw-a{font-size:12.5px;font-weight:700;color:var(--bad);font-variant-numeric:tabular-nums}
+
+/* ── ホームを1画面に収める（足した部品で収まらない端末だけ、絵と余白を小さくする） ── */
+.homewrap.mt1 .homecard{min-height:140px}
+.homewrap.mt1 .homecard svg{width:84px;height:75px}
+.homewrap.mt1 .homerow{margin-top:14px}
+.homewrap.mt1 .modtoday{padding:9px 12px;margin-bottom:10px}
+.homewrap.mt1 .modweak{margin-top:10px}
+.homewrap.mt2 .homecard{min-height:104px}
+.homewrap.mt2 .homecard svg{width:58px;height:52px}
+.homewrap.mt2 .hcourse{padding:10px 14px;margin-bottom:10px}
+.homewrap.mt2 .modtoday .mt-i{width:34px;height:34px}
+.homewrap.mt2 .modweak h3 small{display:none}
+.homewrap.mt3 .homerow{margin-top:8px}
+.homewrap.mt3 .homeround svg{width:22px;height:22px}
+.homewrap.mt3 .homecard{min-height:84px}
+.homewrap.mt3 .homecard svg{width:44px;height:40px}
+.homewrap.mt3 .mw-c{min-height:36px;padding:3px 9px;gap:4px}
+.homewrap.mt3 .mw-p{font-size:14px}
+.homewrap.mt3 .mw-a{font-size:11.5px}
+.homewrap.mt4 .mw-a{display:none}
+.homewrap.mt4 .modweak h3{margin-bottom:6px}
+.homewrap.mt4 .modtoday .mt-s{display:none}
+.homewrap.mt5 .modweak h3{display:none}
+.homewrap.mt5 .mw-chips{align-items:center}
+.homewrap.mt5 .mw-chips::before{content:"苦手";font-family:var(--f-disp,serif);font-weight:800;font-size:13px;margin-right:2px}
+.homewrap.mt5 .modweak{padding:8px 10px}
+.homewrap.mt5 .hcourse{padding-block:6px}
+.homewrap.mt6 .modweak{display:none}
 
 /* ── B5：画面の下の操作帯（暗記で規定を選んでいるとき） ── */
 .modband{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -8px 20px -14px rgba(20,34,54,.4)}

@@ -57,10 +57,6 @@ PATCHES = [
       "try{ Object.assign(store,loadInto(s)); }catch(e){ rescueRaw(raw); }\n})();\n"
       "/*MOD0*/ try{ const _m0=JSON.parse(localStorage.getItem(KEY)||\"null\"); if(_m0&&typeof _m0===\"object\"&&!Array.isArray(_m0)){ "
       "[\"del\",\"cz\",\"fmt\",\"_rescue\"].forEach(k=>{ if(_m0[k]!==undefined) store[k]=_m0[k]; }); } }catch(e){} /*MOD0-END*/"),
-    # B2・B3：ホームに足した部品で画面に収まらなくなったときは、ホームも上下に動かせるようにする（収まるときは今までどおり動かさない）
-    P(ALL, "ホームの上下の動き",
-      'if(document.querySelector(".homewrap")&&document.documentElement.scrollHeight-window.innerHeight<=140){ e.preventDefault(); return; }',
-      'if(document.querySelector(".homewrap:not(.modscroll)")&&document.documentElement.scrollHeight-window.innerHeight<=140){ e.preventDefault(); return; }'),
     # 付箋のメモを書きかえたら、その時刻も新しくする（同期で新しい方のメモが残るように。A1）
     P(ALL, "付箋のメモの時刻",
       'store.notes[id].memo=ed.querySelector("textarea").value.trim();ed.remove();afterNoteChange(id);',

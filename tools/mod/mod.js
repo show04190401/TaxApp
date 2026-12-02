@@ -108,7 +108,7 @@ T("A1",()=>{
   snapshot=function(reason){ if(typeof reason==="string"&&/^del-/.test(reason)) WIPE=reason; return _snapshot(reason); };
   // バックアップから戻すときは、戻す記録に「戻した時刻」を付ける（消した印より新しいので残る。ほかの端末でも戻る）
   const _restoreFrom=restoreFrom;
-  restoreFrom=function(o,box){ T("revive",()=>{ const d=delObj(), now=Date.now(), mk=k=>BYID[k]?k:(MIG[k]||k);
+  restoreFrom=function(o,box){ T("revive",()=>{ const d=delObj(), now=Date.now()+1, mk=k=>BYID[k]?k:(MIG[k]||k);   // +1：同じミリ秒に消した印より必ず後にする
       for(const c in TF){ const m=isObj(o&&o[c])?o[c]:{}; const lm=d.l[c]||(d.l[c]={}); for(const k in m) lm[mk(k)]=now; }
       const R=isObj(o&&o.rounds)?o.rounds:{}, lr=d.l.rounds||(d.l.rounds={}); for(const p in R) (Array.isArray(R[p])?R[p]:[]).forEach(t=>{ lr[p+"|"+t]=now; }); });
     return _restoreFrom(o,box); };
@@ -403,7 +403,12 @@ function weakList(){
     .sort((x,y)=>x.acc-y.acc||y.a-x.a||csPidCmp(x.p,y.p)).slice(0,5);
 }
 function openWeak(p){ stopSpeak(); stopSample(); state.ret2=null; state.mode="cloze"; state.ch=0; state.sec=""; state.nav="list"; state.modRet="home"; setQuery("問題"+p); }
-function homeFit(){ const w=document.querySelector(".homewrap"); if(!w) return; w.classList.remove("modscroll"); if(document.documentElement.scrollHeight>window.innerHeight+1) w.classList.add("modscroll"); }
+// ホームは上下に動かさない（2026-12-02 ユーザー「ホーム画面ではスクロールしたくない」）。
+// 足した部品で画面に収まらないときは、絵や余白を段階的に小さくして（mt1→mt6）、1画面に収める
+function homeFit(){ const w=document.querySelector(".homewrap"); if(!w) return;
+  const over=()=>document.documentElement.scrollHeight>window.innerHeight+1;
+  const L=["mt1","mt2","mt3","mt4","mt5","mt6"];   // mt6：それでも収まらない小さな画面では、苦手な規定を出さない（学習 → 仕上がり の「苦手な順」で見られる） w.classList.remove(...L);
+  for(const c of L){ if(!over()) break; w.classList.add(c); } }
 ["resize","orientationchange"].forEach(t=>window.addEventListener(t,()=>setTimeout(homeFit,120)));
 const ICO_DUE='<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/><path d="M12 8v4l2.5 2"/></svg>';
 T("B2",()=>{
@@ -419,7 +424,8 @@ T("B2",()=>{
       const wk=weakList();
       if(wk.length){
         const s=document.createElement("section"); s.className="modweak"; s.setAttribute("aria-label","苦手な規定");
-        s.innerHTML=`<h3>苦手な規定</h3><p>正答率の低い順です。押すと、その規定の問題をまとめて開きます。</p>`+wk.map(w=>`<button type="button" class="mw-r" data-wp="${esc(w.p)}"><span class="mw-p">${esc(w.p)}</span><span class="mw-n">${esc(PT[w.p]||"")}</span><span class="mw-a"><i><b style="width:${Math.round(w.acc*100)}%"></b></i>${Math.round(w.acc*100)}%</span></button>`).join("");
+        // 1画面に収めるため、規定の番号と正答率だけを横に並べる（名前は押したときの画面と、読み上げのラベルで分かる）
+        s.innerHTML=`<h3>苦手な規定<small>正答率の低い順</small></h3><div class="mw-chips">`+wk.map(w=>{ const a=Math.round(w.acc*100); return `<button type="button" class="mw-c" data-wp="${esc(w.p)}" title="${esc(PT[w.p]||"")}" aria-label="問題${esc(w.p)} ${esc(PT[w.p]||"")}（正答率${a}％）"><span class="mw-p">${esc(w.p)}</span><span class="mw-a">${a}%</span></button>`; }).join("")+`</div>`;
         s.querySelectorAll("[data-wp]").forEach(x=>x.onclick=()=>openWeak(x.dataset.wp));
         wrap.appendChild(s);
       }
