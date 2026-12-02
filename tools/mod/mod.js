@@ -29,11 +29,15 @@ const FMT=3;                                   // 保存形式の版（del・cz 
 const TF={notes:"at",answered:"at",mistakes:"last",cz:"at"};
 const KEEP=400*DAY;
 function delObj(){ if(!isObj(store.del)) store.del={}; const d=store.del; if(!isObj(d.t)) d.t={}; if(!isObj(d.l)) d.l={}; return d; }
+// 読み込んだ記録の中の名前は、そのまま入れ物の名前に使わない（__proto__ などで Object を書きかえられないように）。
+// 時刻は、この端末の今より1日以上先のもの（時計のずれ・壊れたデータ）は今の時刻に縮める（記録が消え続けないように）
+const BADK=new Set(["__proto__","constructor","prototype"]);
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function delMerge(a,b){
-  const o={t:{},l:{}};
+  const o={t:{},l:{}}, lim=Date.now()+DAY;
   [a,b].forEach(x=>{ if(!isObj(x)) return; ["t","l"].forEach(z=>{ const s=x[z]; if(!isObj(s)) return;
-    for(const c in s){ const m=s[c]; if(!isObj(m)) continue; const om=o[z][c]||(o[z][c]={});
-      for(const k in m){ const v=+m[k]; if(isFinite(v)&&v>0&&v>(om[k]||0)) om[k]=v; } } }); });
+    for(const c of Object.keys(s)){ if(BADK.has(c)) continue; const m=s[c]; if(!isObj(m)) continue; const om=own(o[z],c)?o[z][c]:(o[z][c]={});
+      for(const k of Object.keys(m)){ if(BADK.has(k)) continue; let v=+m[k]; if(!(isFinite(v)&&v>0)) continue; if(v>lim) v=Date.now(); if(v>(own(om,k)?om[k]:0)) om[k]=v; } } }); });
   return o;
 }
 function keysNow(){
@@ -73,7 +77,7 @@ function prune(){
 }
 function sweep(){ const d=delObj(), lim=Date.now()-KEEP;
   ["t","l"].forEach(z=>{ for(const c of Object.keys(d[z])){ const m=d[z][c]; if(!isObj(m)){ delete d[z][c]; continue; } for(const k of Object.keys(m)) if(!(+m[k]>lim)) delete m[k]; } }); }
-function czClean(x){ const o={}; if(!isObj(x)) return o; for(const p in x){ const r=x[p]; if(isObj(r)&&+r.at>0) o[p]={at:+r.at,box:Math.max(0,Math.min(9,+r.box||0)),due:+r.due||0,g:["ok","amb","ng"].includes(r.g)?r.g:"ok",n:+r.n||1}; } return o; }
+function czClean(x){ const o={}; if(!isObj(x)) return o; for(const p of Object.keys(x)){ if(BADK.has(p)) continue; const r=x[p]; if(isObj(r)&&+r.at>0) o[p]={at:+r.at,box:Math.max(0,Math.min(9,+r.box||0)),due:+r.due||0,g:["ok","amb","ng"].includes(r.g)?r.g:"ok",n:+r.n||1}; } return o; }
 
 T("A1",()=>{
   // 保存形式を変える前の控え（変える前の形のまま。IndexedDB の控えに入れる。使えない端末では localStorage に）
