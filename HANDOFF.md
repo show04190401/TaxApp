@@ -1,4 +1,4 @@
-# 理論アプリ（相続税・消費税）引き継ぎメモ
+# 理論アプリ（相続税・消費税・法人税）引き継ぎメモ
 
 新しいセッションでこの続きをするときは、これを読めば再開できます。
 
@@ -10,24 +10,34 @@
 | オフライン版（ホーム画面に追加して使う版） | GitHub `show04190401/riron` |
 | 作り直しの道具 | 同リポジトリ `tools/build.py`, `tools/verify_build.py` |
 
-- 相続税 理論：`https://claude.ai/artifact/VvfoLBSFSnjdFJZFkAKzBS`（版 167）
-- 消費税 理論：`https://claude.ai/artifact/LoVqaD5331YC5y7fsZYjLX`（版 63）
-- オフライン版の最新：相続税 `20261017-d16c3c20ec` / 消費税 `20261017-c0dce358b6`
+- 相続税 理論：`https://claude.ai/artifact/VvfoLBSFSnjdFJZFkAKzBS`
+- 法人税 理論：`https://claude.ai/artifact/Ut82NoAaph8pmxZ1wWCZJ3`
+- 消費税 理論：`https://claude.ai/artifact/LoVqaD5331YC5y7fsZYjLX`
+- 3本とも、絵はキャラクターごとのまとめ `img/p-*.js`（3本で同じファイル）として Artifact に置いてある。
 
 リポジトリには**元のHTMLは入っていません**（入っているのは暗号化した `app.bin`）。
 元のHTMLは必ず Artifact から取ってください。
 
+## 1b. 共通部品（2026-12-02〜）
+- 3本に共通の直し・機能は `tools/mod/` にある。**アプリの HTML を直接直すより、ここを直して流し込む**。
+  - `mod.js`（動き）・`mod.css`（見た目。`{{acc}}` などは税目ごとの色）・`mod.py`（流し込み道具と、決まった文字列の個別の直し PATCHES）
+  - `kai_hojin.json`（法人税の改正点）、`a7_sozoku.json`（相続税の記述を消費税の作りにそろえる直し）
+- 流し込み：`python3 tools/mod/mod.py <app> Artifactから取ったHTML 出力.html`（何度かけても同じ。アプリ側が変わって目印が見つからないと止まる）
+- `mod.js` は別の `<script>`（/*MOD*/〜/*MOD-END*/）。本体の関数を包み直している。**丸ごと置きかえているのは persist・speakCard・speakPid**（本体の写し＋直し）なので、本体のこれらを直すときは mod.js も直す。
+- 保存の形（fmt 3）：`store.del`（消した印。t＝消した時刻、l＝バックアップから戻した時刻）と `store.cz`（暗記の覚えぐあい）を足した。本体の起動直後の /*MOD0*/ で読み戻す。
+- 動作確認の台本は `tools/mod/tests/`（README あり）。
+
 ## 2. 新しいセッションでの手順
 
-1. Artifact を `read`（URL を渡す）して、HTMLを手元のファイルに落とす。
-   例：`/home/claude/src2/sozoku/index.html`, `/home/claude/src2/shohi/index.html`
-2. そのファイルを直す。
-3. Artifact に `url` を付けて publish（同じURLに上書きされる。`url` を付けないと別物ができる）。
+1. Artifact を `read`（URL を渡す）して、HTMLを手元のファイルに落とす。`img/p-*.js` も `read`（paths）で同じ場所の `img/` に落とす（build に要る）。
+2. 共通の直しは `tools/mod/` を直して `mod.py` で流し込む。アプリだけの直しは HTML を直すか、mod.py の PATCHES に足す。
+3. Artifact に `url` を付けて publish（同じURLに上書きされる。`url` を付けないと別物ができる。絵のまとめは送らなくても残る）。
 4. オフライン版を作り直す：
    ```
    git clone https://github.com/show04190401/riron
    cd riron
-   python3 tools/build.py sozoku /path/to/sozoku/index.html
+   python3 tools/build.py sozoku /path/to/sozoku/index.html   # 同じ場所に img/p-*.js が要る
+   python3 tools/build.py hojin  /path/to/hojin/index.html
    python3 tools/build.py shohi  /path/to/shohi/index.html
    python3 tools/verify_build.py <パスワードを書いたファイル>   # 任意。PASS が出れば中身は元に戻る
    git add -A && git commit && git push
@@ -37,7 +47,7 @@
 
 ## 3. 作業のときの決めごと
 
-- 2つのアプリ（相続税・消費税）は**同じ直しを両方に入れる**。
+- 3つのアプリ（相続税・法人税・消費税）は**同じ直しを3本に入れる**（tools/mod/ を使う）。
 - 直したら publish の前に、headless Chromium（Playwright、`/opt/pw-browsers/chromium`）で
   位置や高さを実際に測って確かめる。見た目の話は目で見て確かめる。
 - `build.py` は、アプリ側の目印が見つからないと止まる（`must_sub`）。
@@ -68,3 +78,12 @@
 - **文を直したら**、その問題だけ音声を作り直す（`segs.js` → `gen.py` → `export.py`。作り終えた問題は飛ばすので速い）。作り直さなくても壊れず、その問題が端末の声になるだけ。
 - 読み間違いの手直しは `tools/voice/yomi.py`、声の調子の手直しは `tools/voice/tune.py`（No.1 は「等」の抑揚をつなげ、抑揚0.85・文末へ少し下げる＝ユーザーが選んだ「おだやか」な読み方）。どちらも変えた問題だけ作り直しになる。
 - 3つのアプリの「読み上げ中の帯を3秒でしまう」「端末の声の種類を消す」は、アプリ側（claude.ai 版にも入れ済み）。元は `tools/patches/`。
+
+## 2026-12-02 の改善（A・B・C）で足したもの
+- 削除の印（A1）・退避（A2）・連続再生で次の規定へ（A8）・知らせの幅（A10）・比べ表の横スクロールの印（A10）
+- 暗記の覚えぐあい（覚えた／あやしい／忘れた。B1）、ホームの「今日の復習」（B2）と「苦手な規定」（B3）
+- 通勤モード（ロック画面の操作）と正誤の聞き流し（B4）、暗記の下の操作帯とスワイプ（B5）、穴埋めの押せる範囲（B6）
+- 学習 → 学習 に、学習カレンダーと試験日までの見込み（C1）。色は3本同じ作りで、税目の色だけ違う（C3）
+- 法人税の改正点（KAI）4件。**令和9年度税制改正大綱（12月中旬）が出たら、3本の KAI を確かめ直す。**
+- GitHub の鍵は、新しく入れるときは github_pat_（fine-grained・Gists だけ）だけを受け付ける。
+- AI の声（C2）は試作だけ。全部の生成は、ユーザーが聞き比べて決めてから。
