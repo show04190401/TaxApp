@@ -26,11 +26,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools")
 
 APPS = {
-    "sozoku": {"name": "相続税 理論", "short": "相続税", "id": "sozoku-riron", "key": "sozoku-drill-v1", "light": "#1E4A90"},  # 2026-11-27 アイコンの紺色に
-    "shohi": {"name": "消費税 理論", "short": "消費税", "id": "shohi-riron", "key": "shohi-drill-v1"},
+    "sozoku": {"name": "相続税 理論", "short": "相続税", "id": "sozoku-riron", "key": "sozoku-drill-v1", "light": "#1E4A90",  # 2026-11-27 アイコンの紺色に
+               "accent": "#1E4A90", "accent_dark": "#8DB2E0"},
+    "shohi": {"name": "消費税 理論", "short": "消費税", "id": "shohi-riron", "key": "shohi-drill-v1",
+              "accent": "#28A000", "accent_dark": "#8FCB6E"},
     # 法人税（2026-11-27〜）：録音の音声はない（アプリの側で読み上げの音声の設定も外してある）
-    "hojin": {"name": "法人税 理論", "short": "法人税", "id": "hojin-riron", "key": "hojin-drill-v1", "rec": False, "light": "#C36A65", "icon": "icon4"},
+    "hojin": {"name": "法人税 理論", "short": "法人税", "id": "hojin-riron", "key": "hojin-drill-v1", "rec": False, "light": "#C36A65", "icon": "icon4",
+              "accent": "#B5534E", "accent_dark": "#E8A29C"},
 }
+# 起動画面（LOADER）のボタン・くるくるの色は、税目ごとのアクセントカラーにする（2026-12-02 A10。前は全アプリ #28A000）
 THEME_LIGHT, THEME_DARK = "#28A000", "#0F141B"
 
 # 録音の声（2026-11-27〜。VOICEVOX で作った読み上げ。作り方は tools/voice/README.md）
@@ -55,8 +59,30 @@ def must_sub(pattern, repl, s, count=1, flags=0, what=""):
 # 絵（2026-12-01〜）：claude.ai 版は16MBの上限があるため、着せかえ・ミニキャラなどの絵を HTML の外（img/<ハッシュ>.webp）に出している。
 #   オフライン版は今までどおり1つの app.bin にするので、ここで data:image に戻して埋め込む（入力のHTMLと同じ場所の img/ から読む）。
 IMG_MIME = {"webp": "image/webp", "png": "image/png", "jpg": "image/jpeg", "gif": "image/gif"}
+# 2026-12-02：claude.ai 版は絵を1枚ずつ（img/<ハッシュ>.webp）ではなく、キャラクターごとのまとめ
+#   img/p-<名前>-<ハッシュ>.js（中身は Object.assign(window.IMGP=…,{"img/<ハッシュ>.webp":"data:…"})）で持っている。
+#   まとめがあればそこから読み、なければ今までどおり img/<ハッシュ>.webp を読む。
+IMGP_RE = re.compile(r'^Object\.assign\(window\.IMGP=window\.IMGP\|\|\{\},(\{.*\})\);?\s*$', re.S)
+def load_imgp(html, base):
+    m = re.search(r"<!--IMGP-->\n(.*?)<!--IMGP-END-->", html, re.S)
+    out = {}
+    for src in re.findall(r'<script src="(img/p-[A-Za-z0-9_-]+\.js)"></script>', m.group(1) if m else ""):
+        f = os.path.join(base, src)
+        if not os.path.exists(f):
+            sys.exit(f"build: 絵のまとめがありません: {f}（Artifact の {src} を、入力のHTMLと同じ場所の img/ に置いてください）")
+        mm = IMGP_RE.match(open(f, encoding="utf-8").read())
+        if not mm:
+            sys.exit(f"build: 絵のまとめの形が変わっています: {f}")
+        out.update(json.loads(mm.group(1)))
+    return out
 def inline_images(html, base):
+    imgp = load_imgp(html, base)
     def rep(m):
+        if m.group(1) in imgp:
+            v = imgp[m.group(1)]
+            if not v.startswith("data:image/"):
+                sys.exit(f"build: 絵のまとめの中身が絵ではありません: {m.group(1)}")
+            return '"%s"' % v
         f = os.path.join(base, m.group(1))
         if not os.path.exists(f):
             sys.exit(f"build: 絵のファイルがありません: {f}（入力のHTMLと同じ場所に img/ を置いてください）")
@@ -285,9 +311,9 @@ LOADER = r"""<!doctype html>
 }catch(e){}})();
 </script>
 <style>
-:root{--bg:#D2CAB8;--surface:#FFFFFD;--ink:#191D17;--muted:#5A5F52;--line:#D1CABA;--accent:#28A000;--on-accent:#FFFFFF;--bad:#A4531D;color-scheme:light}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F141B;--surface:#171E28;--ink:#E7ECF3;--muted:#9AA6B6;--line:#2A3441;--accent:#8DB2E0;--on-accent:#0F141B;--bad:#E4A266;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0F141B;--surface:#171E28;--ink:#E7ECF3;--muted:#9AA6B6;--line:#2A3441;--accent:#8DB2E0;--on-accent:#0F141B;--bad:#E4A266;color-scheme:dark}
+:root{--bg:#D2CAB8;--surface:#FFFFFD;--ink:#191D17;--muted:#5A5F52;--line:#D1CABA;--accent:__ACCENT__;--on-accent:#FFFFFF;--bad:#A4531D;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F141B;--surface:#171E28;--ink:#E7ECF3;--muted:#9AA6B6;--line:#2A3441;--accent:__ACCENT_DARK__;--on-accent:#0F141B;--bad:#E4A266;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F141B;--surface:#171E28;--ink:#E7ECF3;--muted:#9AA6B6;--line:#2A3441;--accent:__ACCENT_DARK__;--on-accent:#0F141B;--bad:#E4A266;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;-webkit-text-size-adjust:100%}
 body{display:grid;place-items:center;min-height:100vh;padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
@@ -502,7 +528,8 @@ def build(app, src):
     else:
         html = offline_patch(html, app)
     loader =(LOADER.replace("__NAME__", a["name"]).replace("__SHORT__", a["short"]).replace("__KEY__", a["key"])
-              .replace("__LIGHT__", a.get("light", THEME_LIGHT)).replace("__DARK__", THEME_DARK))
+              .replace("__LIGHT__", a.get("light", THEME_LIGHT)).replace("__DARK__", THEME_DARK)
+              .replace("__ACCENT_DARK__", a.get("accent_dark", "#8DB2E0")).replace("__ACCENT__", a.get("accent", THEME_LIGHT)))
     ic = a.get("icon", "icon3")
     static = [f.replace("icon3-", ic + "-") for f in STATIC]
     loader = loader.replace("icon3-", ic + "-")
