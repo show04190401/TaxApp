@@ -16,7 +16,9 @@ const fs = require('fs');
     const pids = [...new Set(DATA.cloze.map(q => q.pid))];
     pids.forEach(pid => { const [a, b] = pid.split('-');
       add('pid:' + pid, [{ text: `問題${a}の${b}。${normSpeech((PT[pid] || '').replace(/（/g, '、').replace(/）/g, ''))}。`, pause: 1000 }], 750); });
-    const q = { id: 'sample', title: '', t: '個人事業者のその年の12月31日の属する課税期間の確定申告書の提出期限は、その年の翌年3月31日とする。' };
+    // 「試しに聞く」の文は、そのアプリの sampleSpeak の文を使う（前は消費税の文で固定だったため、相続税・法人税では録音の声にならなかった。2026-12-02）
+    const st = (sampleSpeak.toString().match(/t:"([^"]+)"/) || [])[1];
+    const q = { id: 'sample', title: '', t: st || '個人事業者のその年の12月31日の属する課税期間の確定申告書の提出期限は、その年の翌年3月31日とする。' };
     add('sample', speechSegs(q), 300);
     return items;
   });
