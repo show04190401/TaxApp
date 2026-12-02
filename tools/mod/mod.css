@@ -1,0 +1,116 @@
+/* ════ 理論アプリ 共通の見た目（tools/mod/mod.css。{{名前}} は mod.py が税目ごとの値に置きかえる。2026-12-02〜） ════ */
+
+/* ── C3：3つのアプリで同じ見た目にし、税目のアクセントカラーだけ変える（相続＝紺・法人＝ローズ・消費＝緑）。
+       正解の緑・不正解の色・コースの金色は意味のある色なので、どのアプリでも変えない ── */
+:root{ --accent:{{acc}}; --accent-2:{{acc2}}; --accent-soft:{{soft}}; --glass:{{glass}}; --bar-solid:{{glass}};
+  --mod-amb:#8A6100; --mod-amb-soft:#FBF1D2; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --accent:{{dacc}}; --accent-2:{{dacc2}}; --accent-soft:{{dsoft}}; --mod-amb:#E6C04F; --mod-amb-soft:#3A331C; } }
+:root[data-theme="dark"]{ --accent:{{dacc}}; --accent-2:{{dacc2}}; --accent-soft:{{dsoft}}; --mod-amb:#E6C04F; --mod-amb-soft:#3A331C; }
+.hcourse{background:linear-gradient(135deg,{{hc1}},{{hc2}});box-shadow:0 5px 0 {{hcsh}},var(--shadow-2)}
+.hcourse:active{box-shadow:0 2px 0 {{hcsh}}}
+.hcourse .hc-go{color:{{acc}}}
+.csbtn{background:{{btn}};box-shadow:0 5px 0 {{btnsh}}}
+.csbtn:active:not(:disabled){box-shadow:0 2px 0 {{btnsh}}}
+.csbtn.small{box-shadow:0 4px 0 {{btnsh}}}
+.csl-prog span{background:{{prog}}}
+
+/* ── A10：知らせ（トースト）。左端を画面の半分に置いていたため、幅が画面の半分までに縮んで2行に折れていた ── */
+#toast{left:0;right:0;margin-inline:auto;width:max-content;max-width:min(560px,calc(100% - 32px));transform:translateY(20px);line-height:1.55;text-wrap:pretty}
+#toast.show{transform:none}
+body.modband-on #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+
+/* ── A10：比べ表は横に動かせる（右端の影と一言） ── */
+.modcmp{position:relative}
+.modcmp .mc-fade{position:absolute;top:1px;right:1px;bottom:1px;width:34px;border-radius:0 10px 10px 0;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:linear-gradient(to right,transparent,color-mix(in srgb,var(--ink) 14%,transparent))}
+.modcmp .mc-hint{position:absolute;top:8px;right:8px;pointer-events:none;font-size:11.5px;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:999px;padding:2px 10px;opacity:0;transition:opacity .2s}
+.modcmp.more .mc-fade{opacity:1}
+.modcmp.more:not(.moved) .mc-hint{opacity:.95}
+
+/* ── B6：穴埋めの押せる範囲を上下44px以上に（見た目の大きさは変えない） ── */
+.qtext .blank{position:relative}
+.qtext .blank::after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:44px;transform:translateY(-50%)}
+
+/* ── A7：記述の出題文・出典・解答の骨子（3つのアプリで同じ） ── */
+.dq{margin:.35em 0 .2em;white-space:pre-line;line-height:1.7}.dsrc{font-size:12px;color:var(--muted);margin:.2em 0 0}.fbsrc{display:block;margin-top:.35em;font-size:12px;opacity:.8}
+.ptsbox{border:1px solid var(--line);border-radius:10px;background:var(--surface-2,var(--bg));padding:8px 12px 8px 10px;font-size:13.5px}
+.ptsbox .ptsh{font-weight:700;font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.ptsbox ol{margin:0;padding-left:1.6em}
+
+/* ── B1：暗記の覚えぐあい（覚えた／あやしい／忘れた） ── */
+.modsrs{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.modsrs .ms-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
+.modsrs .ms-h b{font-size:13.5px}
+.modsrs .ms-n{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.modsrs.due .ms-n{color:var(--accent);font-weight:700}
+.modsrs .ms-b{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ms-g{min-height:46px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s}
+.ms-g.ok{color:var(--good)} .ms-g.amb{color:var(--mod-amb)} .ms-g.ng{color:var(--bad)}
+.ms-g.ok[aria-pressed="true"]{background:var(--good-soft);border-color:var(--good)}
+.ms-g.amb[aria-pressed="true"]{background:var(--mod-amb-soft);border-color:var(--mod-amb)}
+.ms-g.ng[aria-pressed="true"]{background:var(--bad-soft);border-color:var(--bad)}
+.ms-g:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#secs .chip.sec.msdue::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:5px;vertical-align:2px}
+
+/* ── B2：ホームの「今日の復習」 ── */
+.modtoday{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-l,16px);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow-2);touch-action:manipulation}
+.modtoday:active{transform:translateY(1px)}
+.modtoday .mt-i{flex:none;width:42px;height:42px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.modtoday .mt-b{flex:1;min-width:0;display:grid;gap:1px}
+.modtoday .mt-t{font-weight:800;font-size:16px;letter-spacing:.02em}
+.modtoday .mt-s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modtoday .mt-n{flex:none;font-weight:800;font-size:15px;color:var(--on-accent,#fff);background:var(--accent);border-radius:999px;padding:5px 13px;font-variant-numeric:tabular-nums}
+.modtoday.zero{cursor:default;box-shadow:none;background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.modtoday.zero:active{transform:none}
+.modtoday.zero .mt-i{background:var(--line-2,var(--line));color:var(--muted)}
+.modtoday.zero .mt-n{background:var(--line-2,var(--line));color:var(--muted)}
+.modtoday:focus-visible,.mw-r:focus-visible,.mb-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ── B3：苦手な規定（上位5つ） ── */
+.modweak{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l,16px);padding:12px 14px 4px}
+.modweak h3{margin:0;font-family:var(--f-disp,serif);font-size:16px;font-weight:800}
+.modweak p{margin:2px 0 6px;font-size:12px;color:var(--muted)}
+.mw-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 0;border:0;border-top:1px solid var(--line-2,var(--line));background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.mw-p{font-family:var(--f-disp,serif);font-weight:800;font-size:15px;color:var(--accent);font-variant-numeric:tabular-nums;min-width:3.4em}
+.mw-n{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mw-a{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--bad);font-variant-numeric:tabular-nums;min-width:5.6em;justify-content:flex-end}
+.mw-a i{display:block;width:40px;height:5px;border-radius:3px;background:var(--line-2,var(--line));overflow:hidden}
+.mw-a i b{display:block;height:100%;background:var(--bad)}
+
+/* ── B5：画面の下の操作帯（暗記で規定を選んでいるとき） ── */
+.modband{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -8px 20px -14px rgba(20,34,54,.4)}
+.modband[hidden]{display:none}
+.mb-b{min-height:52px;display:flex;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2,var(--surface));color:var(--ink);font:inherit;font-size:16px;font-weight:800;cursor:pointer;touch-action:manipulation;padding:0 4px}
+.mb-b:active:not(:disabled){transform:translateY(1px)}
+.mb-b:disabled{opacity:.35;cursor:default}
+.mb-b svg{flex:none}
+.mb-next{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+body.modband-on{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.modband-on .ttsbar{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
+@media (min-width:700px){
+  .modband{left:50%;right:auto;width:560px;transform:translateX(-50%);bottom:14px;border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 10px 30px -12px rgba(20,34,54,.35)}
+  body.modband-on .ttsbar{bottom:96px}
+}
+
+/* ── C1：学習カレンダー（色の濃さで学習量） ── */
+.modcal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 6px;max-width:640px}
+.mc-wd{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;padding-top:17px;font-size:10px;line-height:1;color:var(--muted)}
+.mc-wd span{display:flex;align-items:center}
+.mc-main{min-width:0}
+.mc-m{display:grid;grid-template-columns:repeat(var(--w),1fr);gap:3px;height:14px;margin-bottom:3px;font-size:10px;line-height:14px;color:var(--muted);white-space:nowrap}
+.mc-g{display:grid;grid-template-columns:repeat(var(--w),1fr);grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:3px}
+.mc-c{display:block;aspect-ratio:1;border-radius:3px;background:var(--line-2,var(--line))}
+.mc-c.l1{background:color-mix(in srgb,var(--accent) 25%,var(--surface))}
+.mc-c.l2{background:color-mix(in srgb,var(--accent) 48%,var(--surface))}
+.mc-c.l3{background:color-mix(in srgb,var(--accent) 72%,var(--surface))}
+.mc-c.l4{background:var(--accent)}
+.mc-c.fut{background:transparent}
+.mc-c.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.mc-leg{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:6px;font-size:11px;color:var(--muted)}
+.mc-leg .mc-c{width:11px}
+
+/* ── C1：試験日までの見込み ── */
+.modfc{display:grid;gap:8px;font-size:13.5px;line-height:1.75}
+.modfc .fc-h{margin:0;font-family:var(--f-disp,serif);font-weight:800;font-size:15px}
+.modfc .fc-r{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;background:var(--bg);border-radius:10px;padding:10px 12px}
+.modfc .fc-r b{font-size:12.5px;color:var(--accent);white-space:nowrap}
