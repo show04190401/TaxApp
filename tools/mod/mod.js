@@ -205,7 +205,7 @@ const media=(()=>{
     const cards=[...document.querySelectorAll('.q[data-id^="cloze:"]')], i=cards.findIndex(c=>c.dataset.id===cur.qid), nx=cards[i+dir];
     if(nx){ nx.scrollIntoView({behavior:"smooth",block:"start"}); speakCard(nx,byId(nx.dataset.id)); return; }
     const q=byId(cur.qid), p=q&&adjPid(q.pid,dir);
-    if(p&&state.nav==="list"&&state.mode==="cloze"){ goPid(p); setTimeout(()=>{ const c=document.querySelector('.q[data-id^="cloze:"][data-ctx=""]'); if(c) speakCard(c,byId(c.dataset.id)); },400); } }
+    if(p&&state.nav==="list"&&state.mode==="cloze"&&!state.query){ goPid(p); setTimeout(()=>{ const c=document.querySelector('.q[data-id^="cloze:"][data-ctx=""]'); if(c) speakCard(c,byId(c.dataset.id)); },400); } }
   if(ms){ const h=(a,f)=>{ try{ ms.setActionHandler(a,f); }catch(e){} };
     h("play",()=>resume()); h("pause",()=>stopSpeak()); h("stop",()=>stopSpeak());
     h("nexttrack",()=>skip(1)); h("previoustrack",()=>skip(-1)); }
@@ -222,7 +222,7 @@ function nextCard(q,my,tries){
   // 一覧の続きがまだ描かれていないときは、描かせてからもう一度さがす
   const mark=document.querySelector("#list .lazymark");
   if(mark&&!(tries>2)){ mark.scrollIntoView({block:"end"}); setTimeout(()=>{ if(my===speakToken&&!nextCard(q,my,(tries||0)+1)) media.idle(); },600); return true; }
-  if(state.nav!=="list"||state.mode!=="cloze"||!q.pid) return false;
+  if(state.nav!=="list"||state.mode!=="cloze"||state.query||!q.pid) return false;   // 検索の結果を読んでいるときは、次の規定へは進まない
   const np=adjPid(q.pid,1);
   if(!np){ toast("最後の規定まで読みました"); return false; }
   setTimeout(()=>{ if(my!==speakToken) return; goPid(np); toast(`問題${np}　${PT[np]||""}`);
@@ -280,7 +280,8 @@ T("speak",()=>{
 });
 
 /* ══════════ B4：正誤の聞き流し（問題 → 間 → 答え） ══════════ */
-function listenQs(){ return (state.order.tf||[]).map(i=>DATA.tf[i]).filter(q=>q&&inScope(q)); }
+// 一覧に出ている問題だけを読む（回答済みを隠しているときは、隠れている問題は読まない）
+function listenQs(){ return (state.order.tf||[]).map(i=>DATA.tf[i]).filter(q=>q&&inScope(q)&&(visibleInList(q)||(state.keep&&state.keep.has(q.id)))); }
 function paintListenBtn(){ const b=document.getElementById("mod-listen"); if(b){ b.textContent=listen.on?"■ 聞き流しを止める":"▶ 聞き流す"; b.setAttribute("aria-pressed",listen.on); } }
 function listenStart(){
   if(!TTS_OK) return;
@@ -398,6 +399,8 @@ function weakList(){
     .sort((x,y)=>x.acc-y.acc||y.a-x.a||csPidCmp(x.p,y.p)).slice(0,5);
 }
 function openWeak(p){ stopSpeak(); stopSample(); state.ret2=null; state.mode="cloze"; state.ch=0; state.sec=""; state.nav="list"; state.modRet="home"; setQuery("問題"+p); }
+function homeFit(){ const w=document.querySelector(".homewrap"); if(!w) return; w.classList.remove("modscroll"); if(document.documentElement.scrollHeight>window.innerHeight+1) w.classList.add("modscroll"); }
+["resize","orientationchange"].forEach(t=>window.addEventListener(t,()=>setTimeout(homeFit,120)));
 const ICO_DUE='<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/><path d="M12 8v4l2.5 2"/></svg>';
 T("B2",()=>{
   const _rh=renderHome;
@@ -417,7 +420,7 @@ T("B2",()=>{
         wrap.appendChild(s);
       }
       // ホームは、画面に収まるときは動かさない作り。足した分で収まらなくなったら、動かせるようにする
-      requestAnimationFrame(()=>{ if(document.documentElement.scrollHeight>window.innerHeight+1) wrap.classList.add("modscroll"); });
+      requestAnimationFrame(homeFit);
     }); };
   // ホーム・苦手な規定から開いた画面は、戻るでホームへ帰る
   const _nb=navBack;
@@ -486,6 +489,9 @@ T("settings",()=>{
       if(m&&TTS_OK) m.insertAdjacentHTML("beforeend",
         row("通勤モード","オンにすると、端末の声で読み上げているあいだ、ロック画面やイヤホンのボタンで「再生・止める・次へ・前へ」を使えます（無音の音声を鳴らしておく方法です。録音の声は、オフでもロック画面に出ます）。",seg("commute","off",[["off","オフ"],["on","オン"]]))+
         row("正誤の聞き流しの間","正誤の問題を「問題 → 間 → 答え」で読み上げるときの、考える時間です（正誤の問題の一覧の上にある「聞き流す」から始めます）。",seg("listenGap",3,[[2,"2秒"],[3,"3秒"],[5,"5秒"],[8,"8秒"]])));
+      // 前から入れてある ghp_・gho_ の鍵は使えるが、Gists だけの fine-grained の鍵に入れ直すようすすめる（A10）
+      const g=list.querySelector("section.ghs"), gc=typeof ghsConf==="function"&&ghsConf();
+      if(g&&gc&&/^(ghp_|gho_)/.test(gc.token||"")) g.insertAdjacentHTML("beforeend",`<p class="modwarn">いまの鍵は、ほかの権限も持てる古い形の鍵（ghp_・gho_）です。Gists だけを読み書きできる「Fine-grained」の鍵（github_pat_）を作って入れ直すと安全です（GitHub で今の鍵を消してから、同期の鍵が使えないと出たら入れ直してください）。</p>`);
       const c=find("記録の管理");
       if(c&&isObj(store._rescue)&&typeof store._rescue.raw==="string"){
         c.insertAdjacentHTML("beforeend",row("読めなかった保存データ",`${dShort(store._rescue.at)} に読めなかった保存データを、記録の中に控えています（約${Math.max(1,Math.round(store._rescue.raw.length/1024))}KB）。コピーしてメモ帳などに保管し、作った人に見せると戻せることがあります。`,`<div class="seg"><button class="btn" id="mod-rescue-copy">コピー</button></div>`));
@@ -553,7 +559,7 @@ T("C1",()=>{
   const _rp=renderProgress;
   renderProgress=function(list){ _rp.apply(this,arguments);
     T("calendar",()=>{ const secP=[...list.querySelectorAll("section.settings")].find(s=>((s.querySelector("h2")||{}).textContent||"")==="学習"); if(!secP) return;
-      const tiles=secP.querySelector(".tiles"); const html=`<div class="st2">学習カレンダー</div>${calHtml()}${forecastHtml()?`<div class="st2">試験日までの見込み</div>${forecastHtml()}`:""}`;
+      const tiles=secP.querySelector(".tiles"), fc=forecastHtml(); const html=`<div class="st2">学習カレンダー</div>${calHtml()}${fc?`<div class="st2">試験日までの見込み</div>${fc}`:""}`;
       if(tiles) tiles.insertAdjacentHTML("afterend",html); else secP.insertAdjacentHTML("beforeend",html); }); };
 });
 

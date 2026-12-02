@@ -80,7 +80,7 @@ def inline_images(html, base):
     def rep(m):
         if m.group(1) in imgp:
             v = imgp[m.group(1)]
-            if not v.startswith("data:image/"):
+            if not re.fullmatch(r"data:image/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/]+=*", v):
                 sys.exit(f"build: 絵のまとめの中身が絵ではありません: {m.group(1)}")
             return '"%s"' % v
         f = os.path.join(base, m.group(1))

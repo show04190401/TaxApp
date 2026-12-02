@@ -92,6 +92,10 @@ PATCHES = [
     P(("hojin",), "A3 読みの表（入漁権）",
       '["立木","たちき"],["入漁権","にゅうぎょけん"],["租鉱権","そこうけん"],',
       '["立木","たちき"],["租鉱権","そこうけん"],'),
+    # 記述：何も書かずに答え合わせしたときは、差分を全部赤字にせず「（未入力）」と出す（相続税の前の動きにそろえる）
+    P(("hojin", "shohi"), "記述の差分（未入力）",
+      '<div class="difftext">${charDiff(q.text,rec.text,q)||"（未入力）"}</div>',
+      '<div class="difftext">${rec.text&&rec.text.trim()?charDiff(q.text,rec.text,q):"（未入力）"}</div>'),
     # A9：消費税の claude.ai 版の REC は相続税の録音の目録の写しだった（消費税の音声ファイルはない）ので空にする
     P(("shohi",), "A9 消費税の REC", None, "const REC={};"),
     # A7：相続税の読み上げの区切り。録音の音声（claude.ai 版の mp3）を選んだときだけ、その録音の区切り（speechSegsRec）を使う。
@@ -114,6 +118,8 @@ def apply_patch(html, app, p):
         return html
     old, new, cnt = p["old"], p["new"], p["count"]
     if old is None:  # 1行まるごと置きかえ（A9）
+        if "/*VOICE1*/" in html:
+            return html  # 復号したオフライン版：REC は録音の声の目録に置きかわっている
         new_html, n = re.subn(r"^const REC=\{.*\};?$", lambda m: new, html, flags=re.M)
         if n != 1:
             sys.exit(f"mod: [{app}] {p['what']} の行が {n} か所でした")
