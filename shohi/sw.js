@@ -1,10 +1,10 @@
 // オフライン用：アプリのファイルを端末に保存し、通信がなくても開けるようにする
-const VERSION="20261204-7b582335f8";
+const VERSION="20261204-ca9faa174a";
 const PREFIX="riron-shohi-";
 const CACHE=PREFIX+VERSION;
 const VCACHE=PREFIX+"voice";  // 録音の声（版が変わっても残す。古いファイルはアプリの側で消す）
 const CTL=PREFIX+"ctl";      // 「新しい版を受け取る」の合図（go）と、合図を待つ版になった印（gate）
-const FILES=["./","index.html","app.bin","key.json","manifest.webmanifest","icon3-180.png","icon3-192.png","icon3-512.png"];
+const FILES=["./","index.html","app.bin","key.json","manifest.webmanifest","icon3-180.png","icon3-192.png","icon3-512.png","ai.js"];
 // 2026-12-01 ユーザーの要望「新しい版は Wi-Fi のときだけ」：iPhone・iPad では Wi-Fi か携帯回線かを見分けられないので、
 // すでに入っている版があるときは、設定の「新しい版を確認する」を押したとき（15分以内の合図）だけ受け取る。
 // はじめて入れるとき・合図を待たない前の版からの切りかえ（gate の印がない）は、今までどおり受け取る。

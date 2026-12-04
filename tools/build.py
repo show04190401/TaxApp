@@ -5,6 +5,7 @@
     python3 tools/build.py sozoku  path/to/相続税アプリ.html
     python3 tools/build.py shohi   path/to/消費税アプリ.html
     python3 tools/build.py hojin   path/to/法人税アプリ.html
+    python3 tools/build.py --shell hojin    # 本体はそのままで、起動用ファイル・ai.js・sw.js だけ作り直す
 
 入力は claude.ai で公開しているアプリのHTML（Artifact の index.html）。
 出力は <app>/ の index.html（起動用）・app.bin（暗号化した本体）・sw.js・manifest.webmanifest・key.json。
@@ -29,10 +30,10 @@ APPS = {
     "sozoku": {"name": "相続税 理論", "short": "相続税", "id": "sozoku-riron", "key": "sozoku-drill-v1", "light": "#1E4A90",  # 2026-11-27 アイコンの紺色に
                "accent": "#1E4A90", "accent_dark": "#8DB2E0"},
     "shohi": {"name": "消費税 理論", "short": "消費税", "id": "shohi-riron", "key": "shohi-drill-v1",
-              "accent": "#28A000", "accent_dark": "#8FCB6E"},
+              "accent": "#28A000", "accent_dark": "#8FCB6E", "ai": True},
     # 法人税（2026-11-27〜）：録音の音声はない（アプリの側で読み上げの音声の設定も外してある）
     "hojin": {"name": "法人税 理論", "short": "法人税", "id": "hojin-riron", "key": "hojin-drill-v1", "rec": False, "light": "#C36A65", "icon": "icon4",
-              "accent": "#B5534E", "accent_dark": "#E8A29C"},
+              "accent": "#B5534E", "accent_dark": "#E8A29C", "ai": True},
 }
 # 起動画面（LOADER）のボタン・くるくるの色は、税目ごとのアクセントカラーにする（2026-12-02 A10。前は全アプリ #28A000）
 THEME_LIGHT, THEME_DARK = "#28A000", "#0F141B"
@@ -47,6 +48,9 @@ VOICE_INFO = {  # 声: (設定に出す名前, クレジット)
     "himari": ("No.3（女性）", "VOICEVOX:冥鳴ひまり"),
 }
 STATIC = ["icon3-180.png", "icon3-192.png", "icon3-512.png"]
+# AI解説（2026-12-04〜。法人税・消費税）：tools/ai/ai.js を <app>/ai.js に写し、起動画面が本体のあとに読み込む。
+#   本体（app.bin）は変えないので、`python3 tools/build.py --shell <app>` で起動用ファイルだけ作り直せる。
+AI_JS = os.path.join(TOOLS, "ai", "ai.js")
 
 
 def must_sub(pattern, repl, s, count=1, flags=0, what=""):
@@ -421,9 +425,16 @@ button:disabled{opacity:.6}
     if(typeof DecompressionStream==="undefined") throw new Error("old");
     return await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   }
+  // AI解説（ai.js）を、アプリ本体のあと（最後の </body> の前）で読み込む
+  const AI_ON=__AI__;
+  function withAI(html){
+    if(!AI_ON) return html;
+    const tag='<script src="ai.js"></'+'script>', i=html.toLowerCase().lastIndexOf("</body>");
+    return i<0?html+tag:html.slice(0,i)+tag+html.slice(i);
+  }
   function openHtml(html){
     opened=true;
-    document.open(); document.write(html); document.close();
+    document.open(); document.write(withAI(html)); document.close();
     // オフライン用の保存が済んだかを、アプリの見出しの下に出す
     if("serviceWorker" in navigator&&window.caches){
       navigator.serviceWorker.ready.then(()=>caches.keys()).then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>c.match("app.bin"))))).then(ms=>{
@@ -475,7 +486,7 @@ const PREFIX="riron-__APP__-";
 const CACHE=PREFIX+VERSION;
 const VCACHE=PREFIX+"voice";  // 録音の声（版が変わっても残す。古いファイルはアプリの側で消す）
 const CTL=PREFIX+"ctl";      // 「新しい版を受け取る」の合図（go）と、合図を待つ版になった印（gate）
-const FILES=["./","index.html","app.bin","key.json","manifest.webmanifest","icon3-180.png","icon3-192.png","icon3-512.png"];
+const FILES=["./","index.html","app.bin","key.json","manifest.webmanifest","icon3-180.png","icon3-192.png","icon3-512.png"__EXTRA__];
 // 2026-12-01 ユーザーの要望「新しい版は Wi-Fi のときだけ」：iPhone・iPad では Wi-Fi か携帯回線かを見分けられないので、
 // すでに入っている版があるときは、設定の「新しい版を確認する」を押したとき（15分以内の合図）だけ受け取る。
 // はじめて入れるとき・合図を待たない前の版からの切りかえ（gate の印がない）は、今までどおり受け取る。
@@ -515,23 +526,16 @@ self.addEventListener("fetch",e=>{
 """
 
 
-def build(app, src):
+def write_shell(app):
+    """起動用のファイル（index.html・manifest・key.json・ai.js）を書く。戻り値は版の番号に入れるファイルの一覧"""
     a = APPS[app]
     out = os.path.join(ROOT, app)
     os.makedirs(out, exist_ok=True)
-    html = open(src, encoding="utf-8").read()
-    html = inline_images(html, os.path.dirname(os.path.abspath(src)))
-    if f'app:"{a["id"]}"' not in html:
-        sys.exit(f"build: {src} は {a['name']} のアプリではないようです")
-    if 'row("オフライン版"' in html:
-        # すでにオフライン用に直したHTML（app.bin を復号したもの）から作り直すとき：声だけ入れ直す
-        #   claude.ai 版のHTMLは約10MBあり、作業環境によっては取り出せないため（2026-11-27）
-        html = voice_patch(html, app)
-    else:
-        html = offline_patch(html, app)
+    ai = bool(a.get("ai"))
     loader =(LOADER.replace("__NAME__", a["name"]).replace("__SHORT__", a["short"]).replace("__KEY__", a["key"])
               .replace("__LIGHT__", a.get("light", THEME_LIGHT)).replace("__DARK__", THEME_DARK)
-              .replace("__ACCENT_DARK__", a.get("accent_dark", "#8DB2E0")).replace("__ACCENT__", a.get("accent", THEME_LIGHT)))
+              .replace("__ACCENT_DARK__", a.get("accent_dark", "#8DB2E0")).replace("__ACCENT__", a.get("accent", THEME_LIGHT))
+              .replace("__AI__", "true" if ai else "false"))
     ic = a.get("icon", "icon3")
     static = [f.replace("icon3-", ic + "-") for f in STATIC]
     loader = loader.replace("icon3-", ic + "-")
@@ -548,10 +552,59 @@ def build(app, src):
     for f in static:
         if not os.path.exists(os.path.join(out, f)):
             sys.exit(f"build: {app}/{f} がありません")
+    extra = []
+    if ai:
+        shutil.copyfile(AI_JS, os.path.join(out, "ai.js"))
+        extra.append("ai.js")
+    elif os.path.exists(os.path.join(out, "ai.js")):
+        os.remove(os.path.join(out, "ai.js"))
+    return ["index.html", "manifest.webmanifest", "key.json"] + static + extra, extra, ic
+
+
+def write_sw(app, version, extra, ic):
+    out = os.path.join(ROOT, app)
+    sw = (SW.replace("__VERSION__", version).replace("__APP__", app).replace("icon3-", ic + "-")
+          .replace("__EXTRA__", "".join(',"' + f + '"' for f in extra)))
+    open(os.path.join(out, "sw.js"), "w", encoding="utf-8").write(sw)
+
+
+def shell(app):
+    """本体（app.bin）はそのままで、起動用のファイルと sw.js だけ作り直す（AI解説の直しなど）"""
+    out = os.path.join(ROOT, app)
+    if not os.path.exists(os.path.join(out, "app.bin")):
+        sys.exit(f"build: {app}/app.bin がありません")
+    files, extra, ic = write_shell(app)
+    h = hashlib.sha256()
+    for f in ["app.bin"] + files:
+        h.update(open(os.path.join(out, f), "rb").read())
+    old = open(os.path.join(out, "sw.js"), encoding="utf-8").read() if os.path.exists(os.path.join(out, "sw.js")) else ""
+    m = re.search(r'const VERSION="([^"]+)"', old)
+    version = time.strftime("%Y%m%d") + "-" + h.hexdigest()[:10]
+    if m and m.group(1).split("-", 1)[-1] == version.split("-", 1)[-1]:
+        version = m.group(1)
+    write_sw(app, version, extra, ic)
+    print(f"{app}: version {version}（起動用ファイルだけ）")
+
+
+def build(app, src):
+    a = APPS[app]
+    out = os.path.join(ROOT, app)
+    os.makedirs(out, exist_ok=True)
+    html = open(src, encoding="utf-8").read()
+    html = inline_images(html, os.path.dirname(os.path.abspath(src)))
+    if f'app:"{a["id"]}"' not in html:
+        sys.exit(f"build: {src} は {a['name']} のアプリではないようです")
+    if 'row("オフライン版"' in html:
+        # すでにオフライン用に直したHTML（app.bin を復号したもの）から作り直すとき：声だけ入れ直す
+        #   claude.ai 版のHTMLは約10MBあり、作業環境によっては取り出せないため（2026-11-27）
+        html = voice_patch(html, app)
+    else:
+        html = offline_patch(html, app)
+    files, extra, ic = write_shell(app)
     # 版の番号：本体の中身（暗号化前）と起動用ファイルから決める。中身が変わったときだけ端末に新しい版が届く
     h = hashlib.sha256()
     h.update(html.encode("utf-8"))
-    for f in ["index.html", "manifest.webmanifest", "key.json"] + static:
+    for f in files:
         h.update(open(os.path.join(out, f), "rb").read())
     version = time.strftime("%Y%m%d") + "-" + h.hexdigest()[:10]
     old = open(os.path.join(out, "sw.js"), encoding="utf-8").read() if os.path.exists(os.path.join(out, "sw.js")) else ""
@@ -561,11 +614,13 @@ def build(app, src):
         version = m.group(1)  # 中身が同じなら、版の番号も app.bin もそのまま（暗号化は毎回結果が変わるため）
     else:
         open(os.path.join(out, "app.bin"), "wb").write(encrypt(html.encode("utf-8")))
-    open(os.path.join(out, "sw.js"), "w", encoding="utf-8").write(SW.replace("__VERSION__", version).replace("__APP__", app).replace("icon3-", ic + "-"))
+    write_sw(app, version, extra, ic)
     print(f"{app}: version {version}, app.bin {os.path.getsize(os.path.join(out, 'app.bin')):,} bytes")
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--shell" and sys.argv[2] in APPS:
+        shell(sys.argv[2]); sys.exit(0)
     if len(sys.argv) != 3 or sys.argv[1] not in APPS:
         sys.exit(__doc__)
     build(sys.argv[1], sys.argv[2])

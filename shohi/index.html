@@ -136,9 +136,16 @@ button:disabled{opacity:.6}
     if(typeof DecompressionStream==="undefined") throw new Error("old");
     return await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   }
+  // AI解説（ai.js）を、アプリ本体のあと（最後の </body> の前）で読み込む
+  const AI_ON=true;
+  function withAI(html){
+    if(!AI_ON) return html;
+    const tag='<script src="ai.js"></'+'script>', i=html.toLowerCase().lastIndexOf("</body>");
+    return i<0?html+tag:html.slice(0,i)+tag+html.slice(i);
+  }
   function openHtml(html){
     opened=true;
-    document.open(); document.write(html); document.close();
+    document.open(); document.write(withAI(html)); document.close();
     // オフライン用の保存が済んだかを、アプリの見出しの下に出す
     if("serviceWorker" in navigator&&window.caches){
       navigator.serviceWorker.ready.then(()=>caches.keys()).then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>c.match("app.bin"))))).then(ms=>{
