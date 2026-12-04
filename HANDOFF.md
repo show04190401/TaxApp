@@ -7,7 +7,7 @@
 | もの | 置き場所 |
 | --- | --- |
 | アプリ本体（元のHTML。これが最新で、唯一の正本） | claude.ai の Artifact 2本（下記） |
-| オフライン版（ホーム画面に追加して使う版） | GitHub `show04190401/riron` |
+| オフライン版（ホーム画面に追加して使う版） | GitHub `show04190401/TaxApp` |
 | 作り直しの道具 | 同リポジトリ `tools/build.py`, `tools/verify_build.py` |
 
 - 相続税 理論：`https://claude.ai/artifact/VvfoLBSFSnjdFJZFkAKzBS`
@@ -34,8 +34,8 @@
 3. Artifact に `url` を付けて publish（同じURLに上書きされる。`url` を付けないと別物ができる。絵のまとめは送らなくても残る）。
 4. オフライン版を作り直す：
    ```
-   git clone https://github.com/show04190401/riron
-   cd riron
+   git clone https://github.com/show04190401/TaxApp
+   cd TaxApp
    python3 tools/build.py sozoku /path/to/sozoku/index.html   # 同じ場所に img/p-*.js が要る
    python3 tools/build.py hojin  /path/to/hojin/index.html
    python3 tools/build.py shohi  /path/to/shohi/index.html
