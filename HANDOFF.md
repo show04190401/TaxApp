@@ -64,11 +64,14 @@
 - 暗記（テキスト）：章を開くと目次（1-1, 1-2…）が出て、選んだ規定だけを出す。
 - 問題カード：いちばん上の行の左に★、右に再生・付箋・メモ。問題番号はその下の行。
 
-## FP2級アプリ（fp2/）
-- claude.ai 版：「✴︎FP2級 学科」 `https://claude.ai/artifact/84es4Lujgo5L6pfCu884Sy`
-- オフライン版：`fp2/`（暗号化なし。問題はすべて自作で、教材の本文は含まない）
-- 直したら、claude.ai 版の HTML に manifest・sw 登録を足したものを `fp2/index.html` に置き、`fp2/sw.js` の版（CACHE 名）を上げる。
-- 解説ボタンは、ほんださん「ゼロからFP完全講義」の回（A01〜F20）へ飛ぶ。ホーム画面から開いたときは `brave://open-url?url=` で Brave を直接呼び出す。
+## FP2級アプリ・収支note（2026-12-04 に別のリポジトリへ移した）
+- FP2級 学科：`show04190401/FinancialPlannerApp`（旧 strawberry。手順はそのリポジトリの CLAUDE.md）
+- 収支note：`show04190401/TradeApp`
+- 動画（推理ミステリーのショート）：`show04190401/FoxMovie`
+
+## 鍵の保存名（2026-12-04〜）
+- 端末に保存するパスワードの鍵は localStorage `tax-offline-key`（前は `riron-offline-key`）。起動画面（build.py の LOADER）が前の名前を見つけたら移して消す。
+- ほかの `riron-` で始まる内部の名前（キャッシュ名・`riron-upd`・`riron-ghsync` など）はそのまま。
 
 ## 録音の声（VOICEVOX、2026-11-27〜）
 - オフライン版だけ。設定 → 音声 →「読み上げの声」で「端末の音声」「No.1（女性）＝VOICEVOX:No.7」「No.2（男性）＝VOICEVOX:青山龍星」「No.3（女性）＝VOICEVOX:冥鳴ひまり」を選べる（2026-11-28 時点：法人税・消費税は No.1〜3、相続税も No.1〜3）。暗記の本文・規定の名前・「試しに聞く」をその声で読む（ほかの形式と、あとから文を直した問題は端末の声）。

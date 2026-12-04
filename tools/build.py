@@ -190,7 +190,7 @@ const VREC=__VREC__;
 const VCACHE="riron-__APP__-voice";
 const REC=new Proxy({},{get:(_,k)=>{ const v=VREC.v[setting("tts")]; const r=v&&typeof k==="string"&&v.r[k]; return r?{f:setting("tts")+"/"+r[0],h:r[1],st:r[2]}:undefined; }});
 let vKeyP=null;
-function vKey(){ if(!vKeyP){ vKeyP=(async()=>{ const s=localStorage.getItem("riron-offline-key"); if(!s) throw new Error("key");
+function vKey(){ if(!vKeyP){ vKeyP=(async()=>{ const s=localStorage.getItem("tax-offline-key"); if(!s) throw new Error("key");
     const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)); return crypto.subtle.importKey("pkcs8",b,{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"]); })();
   vKeyP.catch(()=>{ vKeyP=null; }); } return vKeyP; }
 async function recDecrypt(ab){
@@ -353,7 +353,9 @@ button:disabled{opacity:.6}
 <script>
 (()=>{
   "use strict";
-  const LS_KEY="riron-offline-key";
+  const LS_KEY="tax-offline-key";
+  // 2026-12-04：鍵の保存名を riron-offline-key から tax-offline-key に変えた。前の名前で入っていれば移す
+  try{ const OLD="riron-offline-key", o=localStorage.getItem(OLD); if(o!==null){ if(localStorage.getItem(LS_KEY)===null) localStorage.setItem(LS_KEY,o); localStorage.removeItem(OLD); } }catch(e){}
   const $=id=>document.getElementById(id);
   const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const b64e=buf=>{const a=new Uint8Array(buf);let s="";for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);};
